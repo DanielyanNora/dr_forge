@@ -1,0 +1,26 @@
+dr_forge
+========
+
+dr_forge is an independent reimplementation of the DrEureka algorithm
+(language-model-guided sim-to-real transfer) for NVIDIA Isaac Lab + rsl_rl,
+manager-based environments, driven by the Anthropic Claude API.
+
+This product includes ideas and small, attributed code adaptations from:
+
+1. DrEureka  — Ma, Liang, Wang, et al. (RSS 2024)
+   https://github.com/eureka-research/DrEureka
+   License: MIT
+   The 3-stage algorithm (safety-aware reward generation, Reward-Aware Physics
+   Prior, LLM domain-randomization generation) is reimplemented here. No source
+   files are copied verbatim; the design follows the published method and code.
+
+2. IsaacLabEureka — NVIDIA / isaac-sim
+   https://github.com/isaac-sim/IsaacLabEureka
+   License: Apache License 2.0
+   The TensorBoard log reader, the ```python``` code-block extractor, and the
+   GPU-selection / output-muting utilities are adapted from this project.
+   See the Apache-2.0 license terms; modifications are noted in the relevant
+   module docstrings.
+
+Isaac Lab, rsl_rl, and the target task packages (e.g. cf_lab) are used as
+external runtime dependencies and are not redistributed here.

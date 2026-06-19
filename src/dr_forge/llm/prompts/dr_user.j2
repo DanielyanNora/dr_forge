@@ -1,0 +1,19 @@
+You are designing a DOMAIN RANDOMIZATION configuration for sim-to-real transfer of the task below.
+The policy already trained well in nominal simulation; randomization must help it survive the reality
+gap WITHOUT making the task unlearnable.
+
+## Task
+{{ description }}
+
+## Measured feasible windows (Reward-Aware Physics Prior)
+Each parameter was swept while holding the trained policy fixed; the window is the range over which
+the policy still succeeded. DO NOT exceed a window. You need NOT randomize every parameter, and you
+need NOT cover a whole window -- randomize only what plausibly differs in reality.
+
+{{ windows_menu }}
+
+## Output
+Reason briefly about each parameter, then output ONE ```json``` block of the form:
+{"randomize": [{"param": "<name>", "lo": <float>, "hi": <float>}, ...]}
+Only include parameters you choose to randomize. Each [lo, hi] must lie within that parameter's
+feasible window (for non-contiguous windows, stay within the largest contiguous sub-interval shown).

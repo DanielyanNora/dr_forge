@@ -1,0 +1,17 @@
+We trained a policy with your reward for {{ train_iters }} iterations and tracked, every
+{{ log_every }} iterations, the mean episode value of each reward component plus global metrics.
+The task fitness (oracle success) achieved by this reward was: {{ fitness }} ({{ fitness_units }}).
+
+Per-component reward trajectories (mean over episodes; Max / Mean / Min across training):
+{{ component_lines }}
+
+Global metrics:
+{{ global_lines }}
+
+Analyze the feedback, then write an improved reward. Guidance:
+  (1) If the task fitness is near its floor, rewrite the reward substantially.
+  (2) If a component's values are nearly identical throughout, RL cannot optimize it as written --
+      change its scale/temperature, rewrite it, or discard it.
+  (3) If one component's magnitude dwarfs the others, rescale it into a comparable range.
+  (4) Keep honoring the safety instruction and the safe env API.
+First briefly analyze each existing component, then output the two ```python``` code blocks.

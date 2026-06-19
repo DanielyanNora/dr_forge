@@ -83,7 +83,7 @@ def rise_progress(env, asset_cfg: SceneEntityCfg = SceneEntityCfg("robot")) -> t
 from isaaclab.managers import RewardTermCfg as RewTerm, SceneEntityCfg
 from isaaclab.utils import configclass
 from cf_lab.tasks.manager_based.recovery import mdp        # existing helpers (allowed)
-from . import gen_rewards_mdp as g                         # your helpers
+import gen_rewards_mdp as g                                # your helpers (same dir, on sys.path)
 
 @configclass
 class GenRewardsCfg:

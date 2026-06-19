@@ -1,0 +1,14 @@
+# dr_forge compose override -- mounts this repo into the cf-lab container WITHOUT editing cf_lab.
+#
+# Launch the container with BOTH compose files so dr_forge is visible at /workspace/dr_forge:
+#
+#   docker compose \
+#     -f /home/nora-cf/cf/cf_lab/docker/compose.yaml \
+#     -f /home/nora-cf/dr_forge/docker/compose.override.yaml \
+#     up -d
+#
+# dr_forge's DockerLauncher issues this automatically. Adjust the host path below if you move the repo.
+services:
+  cf-lab:
+    volumes:
+      - /home/nora-cf/dr_forge:/workspace/dr_forge:rw

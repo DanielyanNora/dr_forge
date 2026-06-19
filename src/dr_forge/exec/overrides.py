@@ -43,6 +43,18 @@ class EventEdit:
     static_params: dict[str, Any] = field(default_factory=dict)
     """Extra constant params (parsed) needed when fabricating."""
 
+    def as_dict(self) -> dict[str, Any]:
+        """JSON-serializable view consumed by the train/eval shim inside the container."""
+        return {
+            "term_path": self.term_path,
+            "param_updates": self.param_updates,
+            "interval_range_s": list(self.interval_range_s) if self.interval_range_s else None,
+            "fabricate": self.fabricate,
+            "event_fn": self.event_fn,
+            "mode": self.mode,
+            "static_params": self.static_params,
+        }
+
 
 def _fill(template: str, **kw: float) -> Any:
     """Fill a format template and parse the result as a Python literal."""

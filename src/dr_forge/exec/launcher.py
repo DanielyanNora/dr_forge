@@ -59,10 +59,11 @@ class DockerLauncher:
 
     compose_files: tuple[str, ...]
     service: str = "cf-lab"
-    python: str = "python"
+    python: str = "/isaac-sim/python.sh"
+    """Isaac Sim's python wrapper (sets up Omniverse env). NOT plain ``python``."""
     mounts: tuple[tuple[str, str], ...] = DEFAULT_DOCKER_MOUNTS
-    workdir: str | None = None
-    """Container working dir for the exec (defaults to the compose ``working_dir``)."""
+    workdir: str = "/workspace/cf_lab"
+    """Container working dir: cf_lab root, so ``import cli_args`` and ``logs/`` resolve like train.py."""
 
     def translate_path(self, path: str) -> str:
         return _translate(path, self.mounts)
@@ -97,4 +98,5 @@ def default_docker_launcher(cf_lab_root: str = "/home/nora-cf/cf/cf_lab",
             f"{dr_forge_root}/docker/compose.override.yaml",
         ),
         mounts=((cf_lab_root, "/workspace/cf_lab"), (dr_forge_root, "/workspace/dr_forge")),
+        workdir="/workspace/cf_lab",
     )

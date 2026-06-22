@@ -32,8 +32,9 @@ def test_docker_build_command_structure():
     assert "exec" in cmd and "-T" in cmd
     assert "-e" in cmd and "CUDA_VISIBLE_DEVICES=0" in cmd
     assert cmd[-3:] == ["/workspace/dr_forge/src/dr_forge/exec/train_shim.py", "--task", "T"]
-    # service + interpreter present
-    assert "cf-lab" in cmd and "python" in cmd
+    # workdir + service + Isaac Sim interpreter present
+    assert "-w" in cmd and "/workspace/cf_lab" in cmd
+    assert "cf-lab" in cmd and "/isaac-sim/python.sh" in cmd
 
 
 def test_docker_up_command():

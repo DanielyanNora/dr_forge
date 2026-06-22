@@ -28,7 +28,7 @@ from dr_forge.metrics.tb_reader import read_scalars
 from dr_forge.reward import inject
 from dr_forge.reward.checkpoint import latest_checkpoint
 from dr_forge.reward.reflection import format_component_lines, format_global_lines
-from dr_forge.spec.task_spec import TaskSpec
+from dr_forge.spec.task_spec import OracleKind, TaskSpec
 from dr_forge.workspace.layout import RunLayout
 
 NEG_INF = float("-inf")
@@ -209,6 +209,17 @@ class RewardStage:
         cr.log_dir = str(log_dir)
         cr.checkpoint = str(ckpt)
         oracle = self.spec.oracle
+
+        if oracle.kind == OracleKind.REWARD_TERM:
+            # code-free oracle: fitness is a TensorBoard scalar from the training run itself
+            series = self._tb_reader(str(log_dir)).get(oracle.fitness_tb_tag, [])
+            if series:
+                cr.fitness = series[-1][1]
+            else:
+                cr.error = f"fitness tag {oracle.fitness_tb_tag!r} not found in training logs"
+            return
+
+        # EVAL_SCRIPT oracle: run the task's eval script and parse its stdout
         job = EvalJob(
             eval_script=oracle.script_path,
             task=self.spec.gym_play_id,

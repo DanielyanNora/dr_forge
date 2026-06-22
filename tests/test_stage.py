@@ -103,3 +103,26 @@ def test_history_threading_pins_to_three_messages(tmp_path):
     # second iteration: user(initial) + assistant(best code) + user(reflection)
     roles = [m["role"] for m in calls[1]["messages"]]
     assert roles == ["user", "assistant", "user"]
+
+
+def test_reward_term_oracle_reads_tb_tag_without_eval(tmp_path):
+    # the velocity spec uses OracleKind.REWARD_TERM -> fitness comes from a TB scalar, no eval subprocess
+    spec = get_spec("velocity_ayg")
+    layout = RunLayout.create(tmp_path, spec.task_id, "2026-06-22_14-00-00")
+    eval_calls = []
+
+    def eval_runner(job, log_dir):
+        eval_calls.append(1)
+        return 0, ""
+
+    stage = RewardStage(
+        spec, layout, _FakeClient(), default_docker_launcher(),
+        eval_runner=eval_runner, tb_reader=lambda ld: {"Train/mean_reward": [(0, 5.0), (1, 12.5)]},
+    )
+    log_dir = tmp_path / "logs"
+    log_dir.mkdir()
+    (log_dir / "model_0.pt").write_text("ckpt")
+    cr = CandidateResult(index=0)
+    stage._score_candidate(cr, RunResult(index=0, returncode=0, log_path="x.log", command=()), log_dir)
+    assert cr.train_ok and cr.fitness == 12.5
+    assert not eval_calls  # REWARD_TERM oracle must NOT invoke the eval script

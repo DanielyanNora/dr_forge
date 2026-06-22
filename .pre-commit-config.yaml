@@ -1,0 +1,15 @@
+# Optional: `pip install pre-commit && pre-commit install` to run these on every commit.
+# (A standalone hook is also available via scripts/install-git-hooks.sh, no framework needed.)
+repos:
+  - repo: local
+    hooks:
+      - id: check-secrets
+        name: block secret commits (Anthropic keys, etc.)
+        entry: scripts/check_secrets.sh
+        language: script
+        pass_filenames: false
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.6.9
+    hooks:
+      - id: ruff
+        args: [--fix]

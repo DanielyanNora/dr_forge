@@ -21,6 +21,15 @@ def test_recovery_spec_is_discoverable():
     assert {p.name for p in spec.params} >= {"friction", "added_base_mass", "push_velocity"}
 
 
+def test_velocity_spec_proves_universality():
+    # a second task onboarded as pure data, with a different (code-free) oracle strategy
+    assert "velocity_ayg" in list_specs()
+    spec = get_spec("velocity_ayg")
+    assert spec.gym_train_id == "Isaac-Velocity-Flat-Ayg-v0"
+    assert spec.oracle.kind == OracleKind.REWARD_TERM
+    assert spec.oracle.fitness_tb_tag == "Train/mean_reward"
+
+
 def test_unknown_spec_raises():
     with pytest.raises(KeyError):
         get_spec("does_not_exist")

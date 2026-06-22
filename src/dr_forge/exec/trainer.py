@@ -40,6 +40,8 @@ class TrainJob:
     """Host path to a dir containing gen_rewards_cfg.py (Stage-1 reward injection)."""
     events_json: str | None = None
     """Host path to a JSON of EventEdits to apply (Stage-3 DR training)."""
+    logdir: str | None = None
+    """Host path for this run's explicit log dir (kept under dr_forge/runs); launcher translates it."""
     rewards_attr: str = "rewards"
     extra_overrides: Sequence[str] = ()
     """Extra Hydra dotted-path overrides appended verbatim."""
@@ -59,6 +61,8 @@ class TrainJob:
             args += ["--dr_forge_rewards", self.rewards_dir]
         if self.events_json:
             args += ["--dr_forge_events", self.events_json]
+        if self.logdir:
+            args += ["--dr_forge_logdir", self.logdir]
         args += list(self.extra_overrides)
         return args
 

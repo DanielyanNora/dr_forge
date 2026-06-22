@@ -41,6 +41,7 @@ parser.add_argument("--max_iterations", type=int, default=None)
 parser.add_argument("--dr_forge_rewards", type=str, default=None, help="Dir with gen_rewards_cfg.py.")
 parser.add_argument("--dr_forge_rewards_attr", type=str, default="rewards", help="env_cfg attr to swap.")
 parser.add_argument("--dr_forge_events", type=str, default=None, help="JSON file of event edits.")
+parser.add_argument("--dr_forge_logdir", type=str, default=None, help="Explicit log dir (overrides cwd-relative).")
 cli_args.add_rsl_rl_args(parser)
 AppLauncher.add_app_launcher_args(parser)
 args_cli, hydra_args = parser.parse_known_args()
@@ -148,13 +149,15 @@ def main(env_cfg: ManagerBasedRLEnvCfg, agent_cfg: RslRlBaseRunnerCfg):
             _apply_event_edits(env_cfg, json.load(f))
     # ============================================
 
-    log_root_path = os.path.abspath(os.path.join("logs", "rsl_rl", agent_cfg.experiment_name))
-    from datetime import datetime  # noqa: E402
+    if args_cli.dr_forge_logdir:
+        # orchestrator-controlled, deterministic log dir (kept under dr_forge/runs)
+        log_dir = args_cli.dr_forge_logdir
+    else:
+        from datetime import datetime  # noqa: E402
 
-    log_dir = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-    if agent_cfg.run_name:
-        log_dir += f"_{agent_cfg.run_name}"
-    log_dir = os.path.join(log_root_path, log_dir)
+        log_root_path = os.path.abspath(os.path.join("logs", "rsl_rl", agent_cfg.experiment_name))
+        stamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+        log_dir = os.path.join(log_root_path, f"{stamp}_{agent_cfg.run_name}" if agent_cfg.run_name else stamp)
     env_cfg.log_dir = log_dir
 
     env = gym.make(args_cli.task, cfg=env_cfg, render_mode=None)

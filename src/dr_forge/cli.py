@@ -1,0 +1,106 @@
+"""dr_forge command-line entry point.
+
+    dr_forge reward  --spec recovery_ayg [--k 16 --iters 5 --num-envs 4096 --gpus 0]
+    dr_forge rapp    ...   (M4)
+    dr_forge dr      ...   (M5)
+    dr_forge run-all ...   (M6)
+
+Reward generation makes real Claude API calls (needs ANTHROPIC_API_KEY) and launches training in the
+cf_lab container. Use small --k/--iters/--num-envs/--train-iters for a cheap end-to-end check.
+"""
+
+from __future__ import annotations
+
+import argparse
+from datetime import datetime
+
+from dr_forge.config import RunConfig
+from dr_forge.exec.launcher import default_docker_launcher
+from dr_forge.llm.client import ClaudeClient
+from dr_forge.spec import get_spec, list_specs
+from dr_forge.workspace.layout import RunLayout
+
+
+def _add_common(p: argparse.ArgumentParser) -> None:
+    p.add_argument("--spec", required=True, help=f"Task spec id. Known: {', '.join(list_specs()) or '(none)'}")
+    p.add_argument("--gpus", default="0", help="Comma-separated GPU ids (default: 0).")
+    p.add_argument("--per-gpu", type=int, default=1, help="Concurrent jobs per GPU (default 1 = sequential).")
+    p.add_argument("--num-envs", type=int, default=None, help="Override num_envs.")
+    p.add_argument("--runs-root", default="runs", help="Where run dirs are written.")
+    p.add_argument("--model", default="claude-opus-4-8", help="Claude model id.")
+    p.add_argument("--cf-lab-root", default="/home/nora-cf/cf/cf_lab")
+    p.add_argument("--dr-forge-root", default="/home/nora-cf/dr_forge")
+
+
+def _build_context(args):
+    cfg = RunConfig(
+        model=args.model,
+        gpus=tuple(int(g) for g in args.gpus.split(",")),
+        per_gpu=args.per_gpu,
+        num_envs=args.num_envs,
+        k_reward=getattr(args, "k", None),
+        n_iters=getattr(args, "iters", None),
+        train_iters_reward=getattr(args, "train_iters", None),
+        runs_root=args.runs_root,
+        cf_lab_root=args.cf_lab_root,
+        dr_forge_root=args.dr_forge_root,
+    )
+    spec = cfg.resolved_spec(get_spec(args.spec))
+    timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+    layout = RunLayout.create(cfg.runs_root, spec.task_id, timestamp)
+    launcher = default_docker_launcher(cfg.cf_lab_root, cfg.dr_forge_root)
+    return cfg, spec, layout, launcher
+
+
+def cmd_reward(args) -> int:
+    from dr_forge.reward.stage import RewardStage  # local import: pulls launcher/scheduler chain
+
+    cfg, spec, layout, launcher = _build_context(args)
+    client = ClaudeClient(model=cfg.model, max_concurrent=cfg.max_concurrent_llm)
+    stage = RewardStage(
+        spec, layout, client, launcher,
+        gpus=list(cfg.gpus), per_gpu=cfg.per_gpu, eval_num_envs=args.eval_num_envs,
+    )
+    print(f"[dr_forge] reward stage: spec={spec.task_id} K={spec.k_reward} N={spec.n_iters} "
+          f"num_envs={spec.num_envs} train_iters={spec.train_iters_reward} -> {layout.root}")
+    result = stage.run()
+    print(f"[dr_forge] DONE. best_fitness={result.best_fitness} at iter {result.best_iteration}; "
+          f"best reward in {result.best_dir}")
+    return 0
+
+
+def _not_implemented(stage_name: str):
+    def _run(_args) -> int:
+        print(f"[dr_forge] '{stage_name}' is not implemented yet (planned milestone).")
+        return 1
+    return _run
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="dr_forge", description="LLM-guided sim-to-real RL automation.")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p_reward = sub.add_parser("reward", help="Stage 1: evolve a reward function.")
+    _add_common(p_reward)
+    p_reward.add_argument("--k", type=int, default=None, help="Candidates per iteration.")
+    p_reward.add_argument("--iters", type=int, default=None, help="Evolution iterations.")
+    p_reward.add_argument("--train-iters", type=int, default=None, help="PPO iters per candidate.")
+    p_reward.add_argument("--eval-num-envs", type=int, default=256, help="Envs for the oracle eval.")
+    p_reward.set_defaults(func=cmd_reward)
+
+    for name in ("rapp", "dr", "run-all"):
+        p = sub.add_parser(name, help=f"({name}) -- planned.")
+        _add_common(p)
+        p.set_defaults(func=_not_implemented(name))
+
+    return parser
+
+
+def main() -> int:
+    parser = build_parser()
+    args = parser.parse_args()
+    return args.func(args)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

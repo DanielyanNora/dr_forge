@@ -71,55 +71,7 @@ from isaaclab_tasks.utils.hydra import hydra_task_config  # noqa: E402
 import cf_lab.tasks  # noqa: F401, E402
 
 
-def _resolve(dotted: str, root):
-    """Resolve a dotted attribute path from a root object (e.g. 'events.physics_material')."""
-    obj = root
-    for part in dotted.split("."):
-        obj = getattr(obj, part)
-    return obj
-
-
-def _import_callable(path: str):
-    """Import 'pkg.mod.func' -> the callable."""
-    module_path, _, name = path.rpartition(".")
-    return getattr(importlib.import_module(module_path), name)
-
-
-def _coerce(value):
-    """Turn a serialized param value into a runtime value, eval-ing string expressions in context."""
-    if isinstance(value, str):
-        # static-param expressions like 'SceneEntityCfg("robot")' or "'add'"
-        return eval(value, {"SceneEntityCfg": SceneEntityCfg})  # noqa: S307 - trusted, internal
-    if isinstance(value, list):
-        return [_coerce(v) for v in value]
-    if isinstance(value, tuple):
-        return tuple(_coerce(v) for v in value)
-    return value
-
-
-def _apply_event_edits(env_cfg, edits: list[dict]) -> None:
-    events = env_cfg.events
-    for edit in edits:
-        _, _, term_name = edit["term_path"].rpartition(".")
-        params = {k: _coerce(v) for k, v in edit["param_updates"].items()}
-        static = {k: _coerce(v) for k, v in edit.get("static_params", {}).items()}
-        interval = tuple(edit["interval_range_s"]) if edit.get("interval_range_s") else None
-        if edit.get("fabricate") and not hasattr(events, term_name):
-            term = EventTermCfg(
-                func=_import_callable(edit["event_fn"]),
-                mode=edit["mode"],
-                params={**static, **params},
-            )
-            if interval is not None:
-                term.interval_range_s = interval
-            setattr(events, term_name, term)
-            print(f"[dr_forge] fabricated event term {term_name!r} ({edit['event_fn']})")
-        else:
-            term = getattr(events, term_name)
-            term.params.update(params)
-            if interval is not None:
-                term.interval_range_s = interval
-            print(f"[dr_forge] updated event term {term_name!r} params={list(params)}")
+from event_apply import apply_event_edits_file  # sibling module (same dir on sys.path)  # noqa: E402
 
 
 def _apply_reward_cfg(env_cfg, rewards_dir: str, attr: str) -> None:
@@ -145,8 +97,7 @@ def main(env_cfg: ManagerBasedRLEnvCfg, agent_cfg: RslRlBaseRunnerCfg):
     if args_cli.dr_forge_rewards:
         _apply_reward_cfg(env_cfg, args_cli.dr_forge_rewards, args_cli.dr_forge_rewards_attr)
     if args_cli.dr_forge_events:
-        with open(args_cli.dr_forge_events) as f:
-            _apply_event_edits(env_cfg, json.load(f))
+        apply_event_edits_file(env_cfg, args_cli.dr_forge_events)
     # ============================================
 
     if args_cli.dr_forge_logdir:

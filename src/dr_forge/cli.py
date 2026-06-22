@@ -69,6 +69,35 @@ def cmd_reward(args) -> int:
     return 0
 
 
+def cmd_rapp(args) -> int:
+    from dr_forge.rapp.stage import RappStage
+
+    cfg, spec, layout, launcher = _build_context(args)
+    if args.rapp_num_envs:
+        spec = spec.with_overrides(rapp_play_num_envs=args.rapp_num_envs)
+    params = None
+    if args.params:
+        wanted = {n.strip() for n in args.params.split(",")}
+        params = [p for p in spec.params if p.name in wanted]
+        if not params:
+            print(f"[dr_forge] no params matched {sorted(wanted)}; known: {[p.name for p in spec.params]}")
+            return 1
+    stage = RappStage(
+        spec, layout, launcher, checkpoint=args.checkpoint,
+        gpus=list(cfg.gpus), per_gpu=cfg.per_gpu, num_episodes=args.num_episodes,
+    )
+    sweep = list(params) if params is not None else list(spec.params)
+    print(f"[dr_forge] RAPP: spec={spec.task_id} params={[p.name for p in sweep]} "
+          f"checkpoint={args.checkpoint} -> {layout.rapp_dir}")
+    windows = stage.run(params)
+    print("[dr_forge] feasible windows:")
+    for w in windows:
+        rng = f"[{w.lo}, {w.hi}]" if w.any_feasible else "(none feasible)"
+        print(f"  {w.param}: {rng}{'' if w.contiguous else '  NON-CONTIGUOUS'}")
+    print(f"[dr_forge] menu written: {layout.rapp_dir / 'windows.md'}")
+    return 0
+
+
 def _not_implemented(stage_name: str):
     def _run(_args) -> int:
         print(f"[dr_forge] '{stage_name}' is not implemented yet (planned milestone).")
@@ -88,7 +117,15 @@ def build_parser() -> argparse.ArgumentParser:
     p_reward.add_argument("--eval-num-envs", type=int, default=256, help="Envs for the oracle eval.")
     p_reward.set_defaults(func=cmd_reward)
 
-    for name in ("rapp", "dr", "run-all"):
+    p_rapp = sub.add_parser("rapp", help="Stage 2: sweep physics params -> feasible windows (no LLM).")
+    _add_common(p_rapp)
+    p_rapp.add_argument("--checkpoint", required=True, help="Host path to the fixed policy checkpoint.")
+    p_rapp.add_argument("--params", default=None, help="Comma-separated subset of param names to sweep.")
+    p_rapp.add_argument("--num-episodes", type=int, default=3, help="Eval episodes per grid value.")
+    p_rapp.add_argument("--rapp-num-envs", type=int, default=None, help="Override rapp_play_num_envs.")
+    p_rapp.set_defaults(func=cmd_rapp)
+
+    for name in ("dr", "run-all"):
         p = sub.add_parser(name, help=f"({name}) -- planned.")
         _add_common(p)
         p.set_defaults(func=_not_implemented(name))

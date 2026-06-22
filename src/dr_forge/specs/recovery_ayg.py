@@ -187,6 +187,7 @@ RECOVERY_AYG = TaskSpec(
     ],
     rewards_cfg_attr="rewards",
     experiment_name="ayg_recovery_flat",
+    rapp_eval_script="/home/nora-cf/dr_forge/src/dr_forge/exec/rapp_eval_recovery.py",
 )
 
 register_spec(RECOVERY_AYG)

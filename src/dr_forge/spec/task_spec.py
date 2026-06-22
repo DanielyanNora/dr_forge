@@ -155,6 +155,10 @@ class TaskSpec:
     """Attribute on env_cfg holding the RewardsCfg (the shim swaps env_cfg.<this>)."""
     experiment_name: str = ""
     """rsl_rl experiment_name -> logs/rsl_rl/<experiment_name>/... (for TB log discovery)."""
+    rapp_eval_script: str | None = None
+    """Abs path to a RAPP eval shim that applies event edits + prints the oracle line (event-injection
+    capable, unlike a plain eval script). Required for the RAPP stage. For recovery this is dr_forge's
+    rapp_eval_recovery.py."""
 
     # -- loop knobs (defaults match DrEureka) --
     k_reward: int = 16

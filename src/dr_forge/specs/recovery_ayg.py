@@ -91,9 +91,8 @@ class GenRewardsCfg:
     base_height = RewTerm(func=mdp.base_height_reward, weight=2.0)
     rise = RewTerm(func=g.rise_progress, weight=1.0)
     # ... add/replace terms; scale regularizers small ...
-    # ZERO-WEIGHT ORACLE TERMS (do not change weights; used for correlation logging):
-    _oracle_upright = RewTerm(func=mdp.upright_reward, weight=0.0)
-    _oracle_height = RewTerm(func=mdp.base_height_reward, weight=0.0)
+    # NOTE: every term needs a NON-ZERO weight -- Isaac Lab's RewardManager skips weight==0 terms
+    # entirely (they are not even logged). Fitness comes from the geometric eval oracle, not the reward.
 '''
 
 RECOVERY_AYG = TaskSpec(

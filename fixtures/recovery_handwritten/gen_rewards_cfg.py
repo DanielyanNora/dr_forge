@@ -51,7 +51,3 @@ class GenRewardsCfg:
 
     # -- dr_forge custom-helper smoke term (exercises the g.* path) --
     height_shaping = RewTerm(func=g.height_above_feet, weight=0.05)
-
-    # -- zero-weight oracle terms (logged, non-gradient) for correlation --
-    _oracle_upright = RewTerm(func=mdp.upright_reward, weight=0.0)
-    _oracle_height = RewTerm(func=mdp.base_height_reward, weight=0.0)

@@ -38,17 +38,13 @@ def _stat_line(name: str, values: Sequence[float], n_points: int) -> str:
     return f"{name}: [{trace}], Max: {max(values):.3f}, Mean: {sum(values)/len(values):.3f}, Min: {min(values):.3f}"
 
 
-def format_component_lines(scalars: Scalars, *, prefix: str = REWARD_PREFIX, n_points: int = 10,
-                           include_zero_oracle: bool = False) -> str:
-    """One line per ``Episode_Reward/<term>`` scalar. Skips ``_oracle_*`` terms unless asked."""
-    lines = []
-    for tag in sorted(scalars):
-        if not tag.startswith(prefix):
-            continue
-        term = tag[len(prefix):]
-        if term.startswith("_oracle_") and not include_zero_oracle:
-            continue
-        lines.append(_stat_line(term, _values(scalars[tag]), n_points))
+def format_component_lines(scalars: Scalars, *, prefix: str = REWARD_PREFIX, n_points: int = 10) -> str:
+    """One line per ``Episode_Reward/<term>`` scalar, with sub-sampled trajectory + Max/Mean/Min."""
+    lines = [
+        _stat_line(tag[len(prefix):], _values(scalars[tag]), n_points)
+        for tag in sorted(scalars)
+        if tag.startswith(prefix)
+    ]
     return "\n".join(lines) if lines else "(no per-component reward data found)"
 
 

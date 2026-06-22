@@ -60,12 +60,16 @@ supplies their own, and their usage bills their own account.
 
 ```bash
 # Stage 1 — evolve a reward (needs API key + GPU container)
-dr_forge reward --spec recovery_ayg --k 16 --iters 5 --num-envs 4096 --gpus 0
+dr_forge reward  --spec recovery_ayg --k 16 --iters 5 --num-envs 4096 --gpus 0
 
 # Stage 2 — RAPP feasible windows for a trained policy (no API key)
-dr_forge rapp   --spec recovery_ayg --checkpoint /path/to/model.pt --gpus 0
+dr_forge rapp    --spec recovery_ayg --checkpoint /path/to/model.pt --gpus 0
 
-# Stage 3 — DR generation (planned)   |   run-all (planned)
+# Stage 3 — DR generation: LLM picks ranges within the RAPP windows, trains final policies
+dr_forge dr      --spec recovery_ayg --windows runs/<...>/rapp/windows.json --rewards runs/<...>/reward/best
+
+# All three chained in one run
+dr_forge run-all --spec recovery_ayg --gpus 0,1,2,3 --per-gpu 1
 ```
 
 Outputs land under `runs/<task_id>/<timestamp>/` (gitignored): generated candidate code, fitness,
@@ -80,15 +84,18 @@ helpers shown to the LLM), an `OracleSpec` (how success is measured), and the ra
 
 ## Project status
 
-| Milestone | Status |
+**v0.1.0** — all three stages GPU-validated end-to-end (real Claude Opus 4.8 + Isaac Sim), 79 tests.
+
+| Stage / milestone | Status |
 |---|---|
 | M0 contracts + utilities | done |
 | M1 execution + reward injection | **GPU-validated** |
 | M2 Claude client + prompts | done |
-| M3 reward evolutionary loop | built; e2e pending API credit |
-| M4 RAPP | **GPU-validated** |
-| M5 DR generation | planned |
-| M6 packaging + 2nd spec | this |
+| M3 reward generation (Stage 1) | **GPU-validated** |
+| M4 RAPP (Stage 2) | **GPU-validated** |
+| M5 DR generation (Stage 3) | **GPU-validated** |
+| M6 packaging + 2nd example spec | done |
+| `run-all` (chain all three) | done (unit-tested) |
 
 ## Attribution
 

@@ -7,6 +7,11 @@ dist/
 .venv/
 venv/
 .env
+.env.*
+# secrets — never commit API keys (defensive; the key normally lives in ~/.anthropic_key, outside the repo)
+*.key
+.anthropic_key
+secrets.*
 .pytest_cache/
 .ruff_cache/
 .coverage

@@ -40,6 +40,7 @@ class RappStage:
         gpus: list[int] | None = None,
         per_gpu: int = 1,
         num_episodes: int = 3,
+        eval_retries: int = 2,
         eval_runner: EvalRunner | None = None,
     ):
         if not spec.rapp_eval_script:
@@ -51,6 +52,7 @@ class RappStage:
         self.gpus = gpus or [0]
         self.per_gpu = per_gpu
         self.num_episodes = num_episodes
+        self.eval_retries = eval_retries
         self._eval_runner = eval_runner or self._default_eval_runner
 
     def _default_eval_runner(self, job: EvalJob, log_dir: Path) -> tuple[int, str]:
@@ -71,12 +73,17 @@ class RappStage:
             num_envs=self.spec.rapp_play_num_envs,
             extra_args=("--num_episodes", str(self.num_episodes), "--dr_forge_events", events_json),
         )
-        _, stdout = self._eval_runner(job, point_dir)
-        try:
-            return parse_oracle_stdout(stdout, self.spec.oracle.stdout_regex,
-                                       higher_is_better=self.spec.oracle.higher_is_better).value
-        except OracleParseError:
-            return NEG_INF
+        # Isaac Sim boots are flaky (intermittent telemetry-plugin segfault / double-free), so a crash
+        # or unparseable output is retried -- a genuinely infeasible value still parses (just low).
+        for attempt in range(self.eval_retries + 1):
+            _, stdout = self._eval_runner(job, point_dir)
+            try:
+                return parse_oracle_stdout(stdout, self.spec.oracle.stdout_regex,
+                                           higher_is_better=self.spec.oracle.higher_is_better).value
+            except OracleParseError:
+                if attempt < self.eval_retries:
+                    print(f"[dr_forge] {param.name}={value}: eval crashed/unparseable, retry {attempt + 1}")
+        return NEG_INF
 
     def sweep_param(self, param: ParamSpec) -> FeasibleWindow:
         success = [self._eval_point(param, i, v) for i, v in enumerate(param.grid)]

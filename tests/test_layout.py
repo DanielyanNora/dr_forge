@@ -18,6 +18,13 @@ def test_layout_creates_subdirs(tmp_path):
     assert layout.candidate_run_name(0, 3) == "recovery_ayg_i0_c3"
 
 
+def test_layout_root_is_absolute_even_with_relative_runs_root():
+    # paths handed to the container must be absolute so the launcher's mount map can translate them
+    layout = RunLayout.create("runs", "recovery_ayg", "2026-06-19_16-00-00")
+    assert layout.root.is_absolute()
+    assert layout.candidate_dir(0, 0).is_absolute()
+
+
 def test_runconfig_overrides_spec_knobs():
     spec = get_spec("recovery_ayg")
     cfg = RunConfig(k_reward=4, n_iters=2, num_envs=1024)

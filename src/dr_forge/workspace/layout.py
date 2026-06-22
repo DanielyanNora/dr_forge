@@ -24,7 +24,11 @@ class RunLayout:
 
     @classmethod
     def create(cls, runs_root: str | Path, task_id: str, timestamp: str) -> "RunLayout":
-        layout = cls(root=Path(runs_root) / task_id / timestamp, task_id=task_id, timestamp=timestamp)
+        # Absolute so paths handed to the container (events.json, rewards_dir, logdir) translate via
+        # the launcher's mount map -- a relative path would not match any mount prefix and would fail
+        # inside the container (cwd /workspace/cf_lab).
+        root = (Path(runs_root).resolve()) / task_id / timestamp
+        layout = cls(root=root, task_id=task_id, timestamp=timestamp)
         for sub in (layout.reward_dir, layout.rapp_dir, layout.dr_dir, layout.llm_dir):
             sub.mkdir(parents=True, exist_ok=True)
         return layout

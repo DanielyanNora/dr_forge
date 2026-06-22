@@ -63,6 +63,28 @@ def test_fabricated_param_sweep_uses_events(tmp_path):
     assert win.any_feasible and win.lo == 0.0 and win.hi == 1.0
 
 
+def test_flaky_boot_crash_is_retried(tmp_path):
+    # first attempt at every point "crashes" (unparseable, like an Isaac Sim boot segfault);
+    # the retry succeeds -> no spurious -inf, window is fully feasible.
+    spec = get_spec("recovery_ayg")
+    layout = RunLayout.create(tmp_path, spec.task_id, "2026-06-22_14-00-00")
+    seen: dict[str, int] = {}
+
+    def flaky_eval_runner(job, log_dir):
+        key = job.extra_args[-1]
+        seen[key] = seen.get(key, 0) + 1
+        if seen[key] == 1:
+            return 139, "Segmentation fault (core dumped)\nThere was an error running python\n"
+        return 0, "  SUCCESS RATE (stand) : 90.0%\n"
+
+    stage = RappStage(spec, layout, default_docker_launcher(), checkpoint="/ckpt/model_0.pt",
+                      eval_retries=2, eval_runner=flaky_eval_runner)
+    friction = next(p for p in spec.params if p.name == "friction")
+    win = stage.sweep_param(friction)
+    assert win.any_feasible and win.contiguous  # no spurious gap from the first-attempt crashes
+    assert all(v == 90.0 for v in win.success)
+
+
 def test_render_menu_marks_noncontiguous_and_caveats():
     spec = get_spec("recovery_ayg")
     grav = next(p for p in spec.params if p.name == "gravity_z_offset")

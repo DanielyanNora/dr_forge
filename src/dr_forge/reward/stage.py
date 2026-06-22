@@ -73,6 +73,7 @@ class RewardStageResult:
     best_iteration: int
     best_candidate_dir: str | None
     best_dir: str | None
+    best_checkpoint: str | None = None
     history: list[IterationResult] = field(default_factory=list)
 
 
@@ -150,6 +151,7 @@ class RewardStage:
                 best.best_fitness = best_cr.fitness
                 best.best_iteration = it
                 best.best_candidate_dir = best_cr.cand_dir
+                best.best_checkpoint = best_cr.checkpoint
                 best.best_dir = self._save_best(best_cr)
 
             messages = self._thread_messages(best_cr, log_every)

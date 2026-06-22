@@ -124,11 +124,29 @@ def cmd_dr(args) -> int:
     return 0
 
 
-def _not_implemented(stage_name: str):
-    def _run(_args) -> int:
-        print(f"[dr_forge] '{stage_name}' is not implemented yet (planned milestone).")
+def cmd_run_all(args) -> int:
+    from dr_forge.pipeline import run_all
+
+    cfg, spec, layout, launcher = _build_context(args)
+    if args.k_dr:
+        spec = spec.with_overrides(k_dr=args.k_dr)
+    if args.dr_train_iters:
+        spec = spec.with_overrides(train_iters_final=args.dr_train_iters)
+    client = ClaudeClient(model=cfg.model, max_concurrent=cfg.max_concurrent_llm)
+    print(f"[dr_forge] run-all: spec={spec.task_id} -> {layout.root}")
+    result = run_all(
+        spec, layout, client, launcher,
+        gpus=list(cfg.gpus), per_gpu=cfg.per_gpu,
+        eval_num_envs=args.eval_num_envs, num_episodes=args.num_episodes,
+    )
+    if not result.ok:
+        print(f"[dr_forge] stopped at '{result.stopped_at}': {result.reason}")
+        if result.reward is not None:
+            print(f"[dr_forge]   reward best_fitness={result.reward.best_fitness}, dir={result.reward.best_dir}")
         return 1
-    return _run
+    print(f"[dr_forge] DONE. reward best={result.reward.best_fitness} | "
+          f"DR best={result.dr.best_fitness} -> {result.dr.best_dir}")
+    return 0
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -160,9 +178,16 @@ def build_parser() -> argparse.ArgumentParser:
     p_dr.add_argument("--eval-num-envs", type=int, default=256, help="Envs for the oracle eval.")
     p_dr.set_defaults(func=cmd_dr)
 
-    p_runall = sub.add_parser("run-all", help="(run-all) -- chain reward+rapp+dr (planned).")
+    p_runall = sub.add_parser("run-all", help="Chain Stage 1->2->3 (reward -> RAPP -> DR) in one run.")
     _add_common(p_runall)
-    p_runall.set_defaults(func=_not_implemented("run-all"))
+    p_runall.add_argument("--k", type=int, default=None, help="Reward candidates per iteration.")
+    p_runall.add_argument("--iters", type=int, default=None, help="Reward evolution iterations.")
+    p_runall.add_argument("--train-iters", type=int, default=None, help="PPO iters per reward candidate.")
+    p_runall.add_argument("--k-dr", type=int, default=None, help="DR configs to sample/train.")
+    p_runall.add_argument("--dr-train-iters", type=int, default=None, help="PPO iters per final DR policy.")
+    p_runall.add_argument("--num-episodes", type=int, default=3, help="RAPP eval episodes per grid value.")
+    p_runall.add_argument("--eval-num-envs", type=int, default=256, help="Envs for oracle evals.")
+    p_runall.set_defaults(func=cmd_run_all)
 
     return parser
 

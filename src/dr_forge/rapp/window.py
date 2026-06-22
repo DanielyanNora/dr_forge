@@ -54,6 +54,17 @@ class FeasibleWindow:
             "notes": self.notes,
         }
 
+    @classmethod
+    def from_dict(cls, d: dict) -> "FeasibleWindow":
+        """Reconstruct a window from its ``as_dict`` form (e.g. loading windows.json)."""
+        return cls(
+            param=d["param"], grid=tuple(d["grid"]), success=tuple(d["success"]),
+            threshold=d["threshold"], feasible_mask=tuple(d["feasible_mask"]),
+            any_feasible=d["any_feasible"], lo=d["lo"], hi=d["hi"],
+            contiguous=d["contiguous"], contiguous_lo=d["contiguous_lo"],
+            contiguous_hi=d["contiguous_hi"], notes=d.get("notes", ""),
+        )
+
 
 def _largest_true_run(mask: Sequence[bool]) -> tuple[int, int] | None:
     """Return (start, end) inclusive indices of the longest run of True, or None."""

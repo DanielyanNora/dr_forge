@@ -98,6 +98,32 @@ def cmd_rapp(args) -> int:
     return 0
 
 
+def cmd_dr(args) -> int:
+    import json
+
+    from dr_forge.dr.stage import DrStage
+    from dr_forge.rapp.window import FeasibleWindow
+
+    cfg, spec, layout, launcher = _build_context(args)
+    if args.k_dr:
+        spec = spec.with_overrides(k_dr=args.k_dr)
+    if args.train_iters:
+        spec = spec.with_overrides(train_iters_final=args.train_iters)
+    data = json.loads(open(args.windows).read())
+    windows = [FeasibleWindow.from_dict(w) for w in data["windows"]]
+    client = ClaudeClient(model=cfg.model, max_concurrent=cfg.max_concurrent_llm)
+    stage = DrStage(
+        spec, layout, client, launcher, windows, rewards_dir=args.rewards,
+        gpus=list(cfg.gpus), per_gpu=cfg.per_gpu, eval_num_envs=args.eval_num_envs,
+    )
+    print(f"[dr_forge] DR generation: spec={spec.task_id} K={spec.k_dr} "
+          f"train_iters={spec.train_iters_final} windows={args.windows} -> {layout.dr_dir}")
+    result = stage.run()
+    print(f"[dr_forge] DONE. best_fitness={result.best_fitness} (cand {result.best_index}); "
+          f"DR config in {result.best_dir}")
+    return 0
+
+
 def _not_implemented(stage_name: str):
     def _run(_args) -> int:
         print(f"[dr_forge] '{stage_name}' is not implemented yet (planned milestone).")
@@ -125,10 +151,18 @@ def build_parser() -> argparse.ArgumentParser:
     p_rapp.add_argument("--rapp-num-envs", type=int, default=None, help="Override rapp_play_num_envs.")
     p_rapp.set_defaults(func=cmd_rapp)
 
-    for name in ("dr", "run-all"):
-        p = sub.add_parser(name, help=f"({name}) -- planned.")
-        _add_common(p)
-        p.set_defaults(func=_not_implemented(name))
+    p_dr = sub.add_parser("dr", help="Stage 3: LLM picks DR ranges (bounded by RAPP) -> train finals.")
+    _add_common(p_dr)
+    p_dr.add_argument("--windows", required=True, help="Path to a RAPP windows.json.")
+    p_dr.add_argument("--rewards", default=None, help="Stage-1 best reward dir (else task default rewards).")
+    p_dr.add_argument("--k-dr", type=int, default=None, help="Number of DR configs to sample/train.")
+    p_dr.add_argument("--train-iters", type=int, default=None, help="PPO iters per final policy.")
+    p_dr.add_argument("--eval-num-envs", type=int, default=256, help="Envs for the oracle eval.")
+    p_dr.set_defaults(func=cmd_dr)
+
+    p_runall = sub.add_parser("run-all", help="(run-all) -- chain reward+rapp+dr (planned).")
+    _add_common(p_runall)
+    p_runall.set_defaults(func=_not_implemented("run-all"))
 
     return parser
 

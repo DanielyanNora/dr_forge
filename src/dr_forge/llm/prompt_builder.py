@@ -77,5 +77,10 @@ def reward_reflection_user(
     )
 
 
+def dr_system_blocks() -> list[dict[str, Any]]:
+    """Claude ``system`` content for DR generation (one small block)."""
+    return [{"type": "text", "text": _render("dr_system.j2")}]
+
+
 def dr_user(spec: TaskSpec, windows_menu: str) -> str:
     return _render("dr_user.j2", description=spec.description, windows_menu=windows_menu)

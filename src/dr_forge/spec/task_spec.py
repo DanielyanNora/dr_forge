@@ -95,6 +95,10 @@ class ParamSpec:
     transient_interval_s: float | None = None
     """If set, override the term's interval_range_s to (v, v) during the SHORT RAPP eval so a
     transient disturbance (push/gravity) reliably fires. Only meaningful for mode == "interval"."""
+    dr_interval_range_s: tuple[float, float] | None = None
+    """Periodic interval (lo, hi) seconds for an interval-mode term during DR *training* (a realistic
+    disturbance cadence, unlike the short RAPP-eval value). Required for fabricated interval terms;
+    defaults to (5.0, 10.0) if a fabricated interval term leaves it unset."""
     static_params: Mapping[str, str] = field(default_factory=dict)
     """Extra constant params needed when fabricating the term (e.g. asset_cfg expression, num_buckets)."""
 

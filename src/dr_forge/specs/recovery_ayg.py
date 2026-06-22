@@ -169,7 +169,8 @@ RECOVERY_AYG = TaskSpec(
             dr_apply={"velocity_range": "{{'x': [-{hi}, {hi}], 'y': [-{hi}, {hi}]}}"},
             event_fn="isaaclab.envs.mdp.push_by_setting_velocity",
             mode="interval",
-            transient_interval_s=0.5,
+            transient_interval_s=0.5,         # RAPP eval: fire within the short rollout
+            dr_interval_range_s=(5.0, 10.0),  # DR training: realistic periodic shove cadence
             static_params={"asset_cfg": 'SceneEntityCfg("robot")'},
             notes="Mid-episode shove; magnitude in m/s added to base xy velocity.",
         ),

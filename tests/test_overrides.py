@@ -54,6 +54,20 @@ def test_fabricated_gravity_tuple_of_lists():
     assert edit.static_params["operation"] == "add"  # literal string parsed from "'add'"
 
 
+def test_dr_edit_interval_term_sets_interval_range_s():
+    # fabricated interval-mode term (push) must get interval_range_s for DR training, or the
+    # Isaac Lab EventManager rejects it ("mode 'interval' but 'interval_range_s' is not specified")
+    edit = dr_edit(_param("push_velocity"), 0.0, 0.3)
+    assert edit.fabricate and edit.mode == "interval"
+    assert edit.interval_range_s == (5.0, 10.0)
+    assert edit.param_updates == {"velocity_range": {"x": [-0.3, 0.3], "y": [-0.3, 0.3]}}
+
+
+def test_dr_edit_non_interval_term_has_no_interval():
+    edit = dr_edit(_param("friction"), 0.3, 3.0)
+    assert edit.interval_range_s is None
+
+
 def test_to_hydra_overrides_has_no_spaces():
     edit = constant_edit(_param("friction"), 1.0)
     strings = to_hydra_overrides(edit)

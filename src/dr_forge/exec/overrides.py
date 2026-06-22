@@ -98,11 +98,19 @@ def constant_edit(param: ParamSpec, value: float) -> EventEdit:
 
 
 def dr_edit(param: ParamSpec, lo: float, hi: float) -> EventEdit:
-    """Build the edit that sets ``param``'s randomization range to [lo, hi] for Stage 3."""
+    """Build the edit that sets ``param``'s randomization range to [lo, hi] for Stage 3.
+
+    Interval-mode terms get a realistic periodic ``interval_range_s`` for DR training (the Isaac Lab
+    EventManager rejects an interval term without one); fabricated interval terms default to (5, 10)s.
+    """
     updates = {k: _fill(tpl, lo=lo, hi=hi) for k, tpl in param.dr_apply.items()}
+    interval = None
+    if param.mode == "interval":
+        interval = param.dr_interval_range_s or (5.0, 10.0)
     return EventEdit(
         term_path=param.event_term,
         param_updates=updates,
+        interval_range_s=interval,
         fabricate=param.event_fn is not None,
         event_fn=param.event_fn,
         mode=param.mode,
